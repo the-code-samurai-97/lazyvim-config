@@ -41,27 +41,6 @@ return {
         local parent = vim.fn.fnamemodify(filepath, ":h")
         fzf_lua.live_grep({ cwd = parent })
       end, { desc = "Live grep in parent folder" })
-      -- Search buffer lines with custom window options
-      -- ----------------------------------------------------------
-      vim.keymap.set("n", "f", function() -- <leader>sf
-        require("fzf-lua").blines({
-          winopts = {
-            height = 0.8,
-            width = 0.9,
-            row = 0.5,
-            col = 0.5,
-            border = "rounded",
-            preview = {
-              vertical = "down:50%",
-              horizontal = "right:50%",
-            },
-          },
-          fzf_opts = {
-            ["--layout"] = "default",
-            ["--info"] = "inline",
-          },
-        })
-      end, { desc = "Search buffer lines (fzf-lua)" })
     end,
   },
 }
