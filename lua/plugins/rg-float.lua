@@ -32,7 +32,7 @@ return {
     vim.api.nvim_create_autocmd("User", {
       pattern = "VeryLazy",
       callback = function()
-        vim.keymap.set("n", "f", function()
+        vim.keymap.set("n", "<C-f>", function()
           require("fzf-lua").lgrep_curbuf(float_opts)
         end, { desc = "Live grep current buffer (rg, floating)", silent = true })
       end,
