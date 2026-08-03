@@ -80,3 +80,4 @@ vim.keymap.set("n", "<C-u>", "<C-u>zz", { noremap = true, silent = true })
 --
 -- -- Print it nicely
 -- print(vim.inspect(layouts))
+-- Inside your lsp.lua or similar file
