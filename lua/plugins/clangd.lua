@@ -5,8 +5,7 @@ return {
       clangd = {
         cmd = {
           "clangd",
-          "--background-index",
-          "--background-index-priority=background",
+          "--background-index=false", -- index only opened files, not the whole project
           "--j=1",
           "--clang-tidy=true",
           "--header-insertion=never",
