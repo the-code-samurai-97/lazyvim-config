@@ -13,6 +13,7 @@ return {
         fzf_opts = {
           -- This forces exact matching globally for all fzf-lua pickers
           ["--exact"] = "",
+          -- Ctrl+Left/Right for word movement in the query input
         },
         files = {
           -- Exclude deprecated directory from file search --follow --hidden
