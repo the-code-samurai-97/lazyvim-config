@@ -1,0 +1,100 @@
+-- Use clice as the C/C++ language server instead of clangd.
+-- LazyVim's mason-lspconfig auto-enables every installed server, so without this
+-- both clangd and clice attach and every diagnostic shows twice.
+--
+-- Shared config: ~/.clice/config.toml. clice only reads clice.toml from the project
+-- root, so for any file under <worktree>/catkin_ws/src this:
+--   * uses <worktree>/catkin_ws/src as the root (even before compile_commands.json exists)
+--   * symlinks <root>/clice.toml -> ~/.clice/config.toml if it's missing
+-- Works for every git worktree of av-system.
+local shared_config = vim.fn.expand("~/.clice/config.toml")
+
+local function catkin_src_root(path)
+  local dir = path:match("^(.*/catkin_ws/src)/") or path:match("^(.*/catkin_ws/src)$")
+  if dir and vim.uv.fs_stat(dir) then
+    return dir
+  end
+end
+
+local function ensure_config_link(root)
+  local link = root .. "/clice.toml"
+  if vim.uv.fs_lstat(link) or not vim.uv.fs_stat(shared_config) then
+    return
+  end
+  local ok, err = vim.uv.fs_symlink(shared_config, link)
+  if not ok then
+    vim.notify("clice: could not link " .. link .. ": " .. tostring(err), vim.log.levels.WARN)
+  end
+end
+
+-- clice has no textDocument/switchSourceHeader, so switch by file name:
+-- same directory first, then anywhere under the nearest Bazel package (BUILD file).
+local header_exts = { "h", "hpp", "hh", "hxx", "cuh" }
+local source_exts = { "cpp", "cc", "cxx", "c", "cu" }
+
+local function switch_source_header()
+  local path = vim.api.nvim_buf_get_name(0)
+  local dir, stem, ext = path:match("^(.*)/([^/]+)%.([^./]+)$")
+  if not stem then
+    return
+  end
+  local targets = vim.tbl_contains(header_exts, ext) and source_exts or header_exts
+  for _, e in ipairs(targets) do
+    local f = dir .. "/" .. stem .. "." .. e
+    if vim.uv.fs_stat(f) then
+      return vim.cmd.edit(vim.fn.fnameescape(f))
+    end
+  end
+  local names = {}
+  for _, e in ipairs(targets) do
+    names[stem .. "." .. e] = true
+  end
+  local pkg = vim.fs.root(path, { "BUILD", "BUILD.bazel" }) or dir
+  local found = vim.fs.find(function(name)
+    return names[name]
+  end, { path = pkg, type = "file", limit = 1 })[1]
+  if found then
+    return vim.cmd.edit(vim.fn.fnameescape(found))
+  end
+  vim.notify("No matching " .. (targets == source_exts and "source" or "header") .. " for " .. stem, vim.log.levels.WARN)
+end
+
+return {
+  "neovim/nvim-lspconfig",
+  opts = {
+    inlay_hints = { enabled = true },
+    servers = {
+      clangd = { enabled = false },
+      clice = {
+        keys = {
+          { "<leader>ch", switch_source_header, desc = "Switch Source/Header (C/C++)" },
+        },
+        root_dir = function(bufnr, on_dir)
+          local root = catkin_src_root(vim.api.nvim_buf_get_name(bufnr))
+          if root then
+            ensure_config_link(root)
+            -- Refresh the slim first-party CDB (see ~/.clice/filter_cdb.py) when the
+            -- Bazel one is newer, then start clice on it.
+            local full = vim.uv.fs_stat(root .. "/compile_commands.json")
+            local slim = vim.uv.fs_stat(root .. "/.clice/cdb/compile_commands.json")
+            if full and (not slim or full.mtime.sec > slim.mtime.sec) then
+              vim.notify("clice: filtering compile_commands.json…")
+              vim.system({ "python3", vim.fn.expand("~/.clice/filter_cdb.py"), root }, { text = true }, function(r)
+                vim.schedule(function()
+                  if r.code ~= 0 then
+                    vim.notify("clice: filter_cdb.py failed: " .. (r.stderr or ""), vim.log.levels.ERROR)
+                  end
+                  on_dir(root)
+                end)
+              end)
+              return
+            end
+            return on_dir(root)
+          end
+          -- Other C++ projects: clice's default markers.
+          on_dir(vim.fs.root(bufnr, { "clice.toml", "compile_commands.json", ".git" }))
+        end,
+      },
+    },
+  },
+}

@@ -43,6 +43,8 @@ vim.filetype.add({
     ["BUILD%.bazel$"] = "bazel",
     ["%.bazelrc$"] = "bazel", -- Added the missing .bazelrc pattern
     ["%.tpp$"] = "cpp", -- Fixed the pattern (was [".%pp$"])
+    ["%.cu$"] = "cpp", -- Fixed the pattern (was [".%pp$"])
+    ["%.cuh$"] = "cpp", -- Fixed the pattern (was [".%pp$"])
     ["%.lola$"] = "yaml", -- Fixed the pattern (was [".lola"])
     ["%.scn$"] = "yaml", -- Fixed the pattern (was [".scn"])
     ["%.veh$"] = "yaml", -- Fixed the pattern (was [".veh"])
@@ -50,6 +52,9 @@ vim.filetype.add({
   },
 })
 
+vim.cmd([[
+  au BufEnter *.jpg,*.png terminal timg %
+]])
 -- -- Add your shell's PATH to Neovim's PATH
 -- local path = vim.env.PATH
 -- if not path:find("/usr/bin") then -- Adjust this path as needed
