@@ -77,12 +77,20 @@ vim.g.snacks_animate = false
 -- Center after half-page and search movements
 vim.keymap.set("n", "<C-d>", "<C-d>zz", { noremap = true, silent = true })
 vim.keymap.set("n", "<C-u>", "<C-u>zz", { noremap = true, silent = true })
---
--- local mem = require("memlayout")
---
--- -- Get all layouts as a Lua table
--- local layouts = mem.get_record_layouts()
---
--- -- Print it nicely
--- print(vim.inspect(layouts))
--- Inside your lsp.lua or similar file
+-- AUTO SAVE
+vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged", "FocusLost", "BufLeave" }, {
+  group = vim.api.nvim_create_augroup("AutoSave", { clear = true }),
+  callback = function(args)
+    local buf = args.buf
+    -- Skip unnamed, read-only, non-modifiable, or special buffers (like neo-tree, telescope, etc.)
+    if
+      vim.bo[buf].modified
+      and vim.bo[buf].modifiable
+      and not vim.bo[buf].readonly
+      and vim.bo[buf].buftype == ""
+      and vim.api.nvim_buf_get_name(buf) ~= ""
+    then
+      vim.cmd("silent! write")
+    end
+  end,
+})
