@@ -2,6 +2,7 @@ return {
   "folke/snacks.nvim",
   opts = {
     notifier = { enabled = true },
+    image = { enabled = false },
     statuscolumn = {
       enabled = true,
     },

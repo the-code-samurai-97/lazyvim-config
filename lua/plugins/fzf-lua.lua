@@ -31,6 +31,13 @@ return {
             syntax_limit_b = 1024 * 1024, -- syntax limit (bytes)
           },
         },
+        previewers = {
+          builtin = {
+            -- Do not render images (png, jpg...) in the preview: it is slow for big files
+            snacks_image = { enabled = false },
+            extensions = {},
+          },
+        },
       })
 
       vim.keymap.set("n", "<leader>ff", "<cmd>FzfLua files<CR>", { desc = "Find files" })
